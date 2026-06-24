@@ -1,0 +1,22 @@
+FROM php:8.1-apache
+
+RUN apt-get update \
+    && apt-get install -y libpng-dev libonig-dev libxml2-dev zip unzip git \
+    && docker-php-ext-install pdo_mysql mbstring exif pcntl bcmath gd xml \
+    && a2enmod rewrite
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+WORKDIR /var/www/html
+
+# Copy app
+COPY . /var/www/html
+
+# Install PHP dependencies if composer.json is present
+RUN if [ -f composer.json ]; then composer install --no-interaction --prefer-dist --optimize-autoloader; fi
+
+RUN chown -R www-data:www-data /var/www/html
+
+EXPOSE 80
+
+CMD ["apache2-foreground"]
